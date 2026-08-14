@@ -26,7 +26,7 @@ const VALUES = [
   },
   {
     title: "Honest Labels",
-    body: "SLS-free, paraben-free, silicone-free — and every ingredient printed in plain words.",
+    body: "SLS-free, No SLES, Paraben-free, Silicone-free — and every ingredient printed in plain words.",
     icon: "M5 4 L19 4 L19 20 L5 20 Z M8 9 H16 M8 13 H16 M8 17 H12",
   },
 ];

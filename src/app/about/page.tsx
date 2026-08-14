@@ -45,8 +45,8 @@ export default function AboutPage() {
       <section className="relative isolate overflow-hidden">
         <div className="absolute inset-0 -z-10">
           <Image
-            src="/banners/banner-hands.jpg"
-            alt="Hands holding freshly cut bars of handmade soap"
+            src="/products/scrub-soap-honey-oatmeal.jpg"
+            alt="Ethereal Artisan soap bars with honey and oats"
             fill
             priority
             sizes="100vw"
@@ -100,8 +100,8 @@ export default function AboutPage() {
           <Reveal delay={0.12}>
             <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-sand shadow-card">
               <Image
-                src="/products/flower-soap-pink-rose-2.jpg"
-                alt="Stacked Ethereal Artisan rose soap bars with a dried rose"
+                src="/products/clay-soap-pink-rose.jpg"
+                alt="Ethereal Artisan Pink Rose Clay soap with its packaging"
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover"
@@ -166,8 +166,8 @@ export default function AboutPage() {
       <section className="relative isolate overflow-hidden">
         <div className="absolute inset-0 -z-10">
           <Image
-            src="/banners/banner-craft.jpg"
-            alt="Hand-poured soap bars set with dried rose petals"
+            src="/products/shea-butter-charcoal-soap.jpg"
+            alt="Ethereal Artisan shea butter charcoal soap bars"
             fill
             sizes="100vw"
             className="object-cover"
