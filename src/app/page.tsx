@@ -250,7 +250,7 @@ export default async function HomePage() {
           <Reveal>
             <p className="eyebrow text-sand-light">Poured by Hand</p>
             <h2 className="mt-4 text-display text-almond-light">
-              Every bar cures for four weeks before it earns a label.
+              Every bar cures before it earns a label.
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-almond-light/85">
               It would be quicker to machine-press them. It would also be a

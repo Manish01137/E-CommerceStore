@@ -11,20 +11,16 @@ export const metadata: Metadata = {
 
 const CREDENTIALS = [
   {
-    stat: "60+",
+    stat: "15+",
     label: "hotel & boutique partners",
     body: "From heritage havelis in Udaipur to wellness resorts in Kerala.",
   },
   {
-    stat: "25k",
+    stat: "8k",
     label: "units / month capacity",
     body: "Small-batch craft, scaled carefully — quality never diluted.",
   },
-  {
-    stat: "100%",
-    label: "certified organic inputs",
-    body: "Every raw material traceable to source, batch-tested in-house.",
-  },
+  
 ];
 
 export default function BusinessPage() {
