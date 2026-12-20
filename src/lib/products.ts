@@ -1,4 +1,5 @@
 import { DB_ENABLED } from "@/lib/demo";
+import { cached, TAGS } from "@/lib/cache";
 import { type ProductDTO } from "@/lib/types";
 import { listCategoryNames } from "@/lib/categories";
 import {
@@ -59,7 +60,7 @@ async function scentsMatching(q: string): Promise<string[]> {
   return [...matched];
 }
 
-export async function listProducts(opts: {
+async function listProductsUncached(opts: {
   category?: string | null;
   scent?: string | null;
   q?: string | null;
@@ -97,7 +98,7 @@ export async function listProducts(opts: {
   return rows.map(toProductDTO);
 }
 
-export async function getProductBySlug(slug: string): Promise<ProductDTO | null> {
+async function getProductBySlugUncached(slug: string): Promise<ProductDTO | null> {
   if (!DB_ENABLED) return catalogueBySlug(slug);
 
   const prisma = await db();
@@ -106,7 +107,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDTO | null>
   return row ? toProductDTO(row) : null;
 }
 
-export async function getFeatured(limit = 4): Promise<ProductDTO[]> {
+async function getFeaturedUncached(limit = 4): Promise<ProductDTO[]> {
   if (!DB_ENABLED) return catalogueFeatured(limit);
 
   const prisma = await db();
@@ -119,7 +120,7 @@ export async function getFeatured(limit = 4): Promise<ProductDTO[]> {
   return rows.map(toProductDTO);
 }
 
-export async function getRelated(product: ProductDTO, limit = 4): Promise<ProductDTO[]> {
+async function getRelatedUncached(product: ProductDTO, limit = 4): Promise<ProductDTO[]> {
   if (!DB_ENABLED) return catalogueRelated(product, limit);
 
   const prisma = await db();
@@ -139,7 +140,7 @@ export async function getRelated(product: ProductDTO, limit = 4): Promise<Produc
   return rows.map(toProductDTO);
 }
 
-export async function getBy(
+async function getByUncached(
   sort: "popular" | "newest",
   limit = 4
 ): Promise<ProductDTO[]> {
@@ -164,7 +165,7 @@ export interface Facets {
  * Filter options built from what's actually in the catalogue, so adding a
  * product with a new scent surfaces it in the filter with no code change.
  */
-export async function getFacets(): Promise<Facets> {
+async function getFacetsUncached(): Promise<Facets> {
   const all = await listProducts({});
   const categoriesPresent = new Set<string>();
   const scents = new Set<string>();
@@ -178,4 +179,33 @@ export async function getFacets(): Promise<Facets> {
     categories: orderedNames.filter((c) => categoriesPresent.has(c)),
     scents: [...scents].sort((a, b) => a.localeCompare(b)),
   };
+}
+
+// ── Cached exports ──────────────────────────────────────────────────────
+// Storefront reads are served from the server cache (see lib/cache.ts) and
+// refreshed whenever an admin edits products/categories or an order is paid.
+
+type ListOpts = Parameters<typeof listProductsUncached>[0];
+const listProductsCached = cached(listProductsUncached, "products:list", [TAGS.products]);
+
+export async function listProducts(opts: ListOpts): Promise<ProductDTO[]> {
+  // The admin panel (hidden products included) always reads live data.
+  return opts.includeInactive ? listProductsUncached(opts) : listProductsCached(opts);
+}
+
+export const getProductBySlug = cached(getProductBySlugUncached, "products:bySlug", [TAGS.products]);
+export const getFeatured = cached(getFeaturedUncached, "products:featured", [TAGS.products]);
+export const getBy = cached(getByUncached, "products:by", [TAGS.products]);
+export const getFacets = cached(getFacetsUncached, "products:facets", [TAGS.products, TAGS.categories]);
+
+const getRelatedCached = cached(
+  (id: string, category: string, scents: string[], limit: number) =>
+    getRelatedUncached({ _id: id, category, scents } as ProductDTO, limit),
+  "products:related",
+  [TAGS.products]
+);
+
+/** Keyed on just the fields the query uses, not the whole product object. */
+export function getRelated(product: ProductDTO, limit = 4): Promise<ProductDTO[]> {
+  return getRelatedCached(product._id, product.category, product.scents, limit);
 }

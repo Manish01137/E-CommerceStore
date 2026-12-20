@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 import { DB_ENABLED, DEMO_MESSAGE } from "@/lib/demo";
+import { invalidate, TAGS } from "@/lib/cache";
 
 export async function GET() {
   if (!DB_ENABLED) {
@@ -69,5 +70,6 @@ export async function POST(req: NextRequest) {
     },
   });
 
+  invalidate(TAGS.categories);
   return NextResponse.json({ category: { ...category, productCount: 0 } }, { status: 201 });
 }

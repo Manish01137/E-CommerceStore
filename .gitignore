@@ -48,3 +48,6 @@ public/uploads/
 
 # Prisma generated client (rebuilt by 'prisma generate' on install/build)
 /src/generated/
+
+# Local data backups (contain customer reviews)
+/backups/

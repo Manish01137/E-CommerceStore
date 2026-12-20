@@ -5,6 +5,7 @@ import Reveal, { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import ProductCard from "@/components/product/ProductCard";
 import Testimonials from "@/components/shop/Testimonials";
 import HeroSlideshow from "@/components/home/HeroSlideshow";
+import HomeBlogSection from "@/components/blog/HomeBlogSection";
 
 export const dynamic = "force-dynamic";
 
@@ -362,6 +363,9 @@ export default async function HomePage() {
 
       {/* ── Customer reviews ─────────────────────────────────── */}
       <Testimonials />
+
+      {/* ── From our blog (hidden until a post is published) ─── */}
+      <HomeBlogSection />
     </div>
   );
 }

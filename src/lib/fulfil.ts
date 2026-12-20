@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { createShipment } from "@/lib/shiprocket";
+import { invalidate, TAGS } from "@/lib/cache";
 
 /**
  * Runs after a successful payment: marks the order paid, adjusts stock and
@@ -34,6 +35,9 @@ export async function fulfilPaidOrder(orderId: string): Promise<void> {
       include: { items: true },
     });
   });
+
+  // Stock and bestseller order just changed — refresh the storefront.
+  invalidate(TAGS.products);
 
   const shipment = await createShipment(order);
   if (shipment) {

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { slugify, isUuid } from "@/lib/format";
 import { DB_ENABLED, DEMO_MESSAGE } from "@/lib/demo";
+import { invalidate, TAGS } from "@/lib/cache";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -63,6 +64,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }),
   ]);
 
+  // A rename also renames the category on its products.
+  invalidate(TAGS.categories, TAGS.products);
   return NextResponse.json({ category });
 }
 
@@ -94,5 +97,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   }
 
   await prisma.category.delete({ where: { id } });
+  invalidate(TAGS.categories, TAGS.products);
   return NextResponse.json({ ok: true });
 }

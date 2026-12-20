@@ -21,11 +21,15 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
   if (!DB_ENABLED) return DEFAULT_SHIPPING;
 
   const { prisma } = await import("@/lib/db");
-  const row = await prisma.settings.upsert({
-    where: { id: "main" },
-    update: {},
-    create: { id: "main", ...DEFAULT_SHIPPING },
-  });
+  // Plain read first — the row nearly always exists, and a read is cheaper
+  // than an upsert (a write) on every cart open. Upsert only when missing.
+  const row =
+    (await prisma.settings.findUnique({ where: { id: "main" } })) ??
+    (await prisma.settings.upsert({
+      where: { id: "main" },
+      update: {},
+      create: { id: "main", ...DEFAULT_SHIPPING },
+    }));
   return { shippingFee: row.shippingFee, freeShippingAbove: row.freeShippingAbove };
 }
 

@@ -7,6 +7,7 @@ import { listProducts } from "@/lib/products";
 import { toProductDTO } from "@/lib/map";
 import { listCategoryNames } from "@/lib/categories";
 import { DB_ENABLED, DEMO_MESSAGE } from "@/lib/demo";
+import { invalidate, TAGS } from "@/lib/cache";
 
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
@@ -76,5 +77,6 @@ export async function POST(req: NextRequest) {
   const product = await prisma.product.create({
     data: { ...parsed.data, slug },
   });
+  invalidate(TAGS.products);
   return NextResponse.json({ product: toProductDTO(product) }, { status: 201 });
 }

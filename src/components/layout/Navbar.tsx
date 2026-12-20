@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/about", label: "About" },
   { href: "/business", label: "Business" },
   { href: "/shop", label: "Shop" },
+  { href: "/blog", label: "Blog" },
 ];
 
 export default function Navbar() {

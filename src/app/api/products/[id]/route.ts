@@ -6,6 +6,7 @@ import { isUuid } from "@/lib/format";
 import { toProductDTO } from "@/lib/map";
 import { listCategoryNames } from "@/lib/categories";
 import { DB_ENABLED, DEMO_MESSAGE } from "@/lib/demo";
+import { invalidate, TAGS } from "@/lib/cache";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -63,6 +64,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const product = await prisma.product.update({ where: { id }, data: parsed.data });
+  invalidate(TAGS.products);
   return NextResponse.json({ product: toProductDTO(product) });
 }
 
@@ -87,6 +89,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   // history (and violate the FK). Retire it from the store instead.
   if (existing._count.orderItems > 0) {
     await prisma.product.update({ where: { id }, data: { active: false } });
+    invalidate(TAGS.products);
     return NextResponse.json({
       ok: true,
       retired: true,
@@ -96,5 +99,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   }
 
   await prisma.product.delete({ where: { id } });
+  invalidate(TAGS.products);
   return NextResponse.json({ ok: true, retired: false });
 }

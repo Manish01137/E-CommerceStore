@@ -134,3 +134,26 @@ export interface ReviewSummary {
   average: number;
   count: number;
 }
+
+export interface BlogPostDTO {
+  _id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  /** Markdown body. */
+  content: string;
+  coverImage: string;
+  category: string;
+  author: string;
+  metaTitle: string;
+  metaDescription: string;
+  productIds: string[];
+  published: boolean;
+  publishedAt: string | null;
+  /** Pinned to the home page's "From our blog" section. */
+  featured: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** Estimated minutes to read, from the body's word count. */
+  readingMinutes: number;
+}
