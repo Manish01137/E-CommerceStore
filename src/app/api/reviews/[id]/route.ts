@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { isUuid } from "@/lib/format";
 import { DB_ENABLED, DEMO_MESSAGE } from "@/lib/demo";
+import { invalidate, TAGS } from "@/lib/cache";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -25,5 +26,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     },
   });
   if (count === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  invalidate(TAGS.reviews);
   return NextResponse.json({ ok: true });
 }

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { getFeatured } from "@/lib/products";
@@ -6,8 +7,20 @@ import ProductCard from "@/components/product/ProductCard";
 import Testimonials from "@/components/shop/Testimonials";
 import HeroSlideshow from "@/components/home/HeroSlideshow";
 import HomeBlogSection from "@/components/blog/HomeBlogSection";
+import JsonLd from "@/components/seo/JsonLd";
+import { pageMetadata, SITE_DESCRIPTION } from "@/lib/site";
+import { organizationLd, websiteLd } from "@/lib/structured-data";
 
-export const dynamic = "force-dynamic";
+// Served as a ready-made page. Admin edits and paid orders refresh it at once
+// through its cached reads (lib/cache.ts); 5 minutes is only the fallback.
+export const revalidate = 300;
+
+export const metadata: Metadata = pageMetadata({
+  title: "Ethereal Artisan — Organic Bath & Body",
+  absoluteTitle: true,
+  description: SITE_DESCRIPTION,
+  path: "/",
+});
 
 const VALUES = [
   {
@@ -37,6 +50,8 @@ export default async function HomePage() {
 
   return (
     <div>
+      <JsonLd data={organizationLd()} />
+      <JsonLd data={websiteLd()} />
       {/* ── Hero banner — crossfading product photography ─────── */}
       <section className="relative isolate overflow-hidden">
         <HeroSlideshow />

@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { isUuid } from "@/lib/format";
 import { toReviewDTO } from "@/lib/map";
 import { DB_ENABLED, DEMO_MESSAGE } from "@/lib/demo";
+import { invalidate, TAGS } from "@/lib/cache";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -87,5 +88,6 @@ export async function POST(req: NextRequest, { params }: Params) {
     },
   });
 
+  invalidate(TAGS.reviews);
   return NextResponse.json({ review: toReviewDTO(review, session.userId) }, { status: 201 });
 }

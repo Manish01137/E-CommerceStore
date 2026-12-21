@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import Link from "next/link";
 import Image from "next/image";
 import { getBy } from "@/lib/products";
@@ -6,13 +7,16 @@ import Reveal, { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import ProductCard from "@/components/product/ProductCard";
 import Testimonials from "@/components/shop/Testimonials";
 
-export const dynamic = "force-dynamic";
+// Served as a ready-made page. Admin edits and paid orders refresh it at once
+// through its cached reads (lib/cache.ts); 5 minutes is only the fallback.
+export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Shop",
   description:
     "Shop Ethereal Artisan's organic bath & body collection — delivered fresh, made in small batches.",
-};
+  path: "/shop",
+});
 
 const CATEGORY_TILES = [
   { name: "Soap", blurb: "Hand-poured artisan bars" },

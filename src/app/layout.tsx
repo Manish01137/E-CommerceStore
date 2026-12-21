@@ -10,6 +10,8 @@ import { IS_DEMO } from "@/lib/demo";
 import CartDrawer from "@/components/cart/CartDrawer";
 import PageTransition from "@/components/layout/PageTransition";
 import ChatWidget from "@/components/chat/ChatWidget";
+import Analytics from "@/components/seo/Analytics";
+import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 
 const fraunces = Fraunces({
   variable: "--font-fraunces",
@@ -24,12 +26,14 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Ethereal Artisan — Organic Bath & Body",
     template: "%s · Ethereal Artisan",
   },
-  description:
-    "Small-batch organic bath & body care — hand-poured artisan soaps, amino-acid face washes, bath salts, face packs and travel kits.",
+  description: SITE_DESCRIPTION,
+  // Set GOOGLE_SITE_VERIFICATION to the code Search Console gives you.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined },
 };
 
 export default function RootLayout({
@@ -52,6 +56,7 @@ export default function RootLayout({
             </PageTransition>
           </CartProvider>
         </ToastProvider>
+        <Analytics />
       </body>
     </html>
   );

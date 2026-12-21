@@ -16,6 +16,7 @@ export const TAGS = {
   products: "products",
   categories: "categories",
   blog: "blog",
+  reviews: "reviews",
 } as const;
 
 export type CacheTag = (typeof TAGS)[keyof typeof TAGS];

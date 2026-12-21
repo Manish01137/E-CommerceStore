@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartContext";
+import { trackPurchase } from "@/lib/analytics";
 import { useToast } from "@/components/ui/Toast";
 import { formatINR } from "@/lib/format";
 import type { AddressDTO } from "@/lib/types";
@@ -146,6 +147,7 @@ export default function CheckoutClient() {
           });
           if (verify.ok) {
             toast("Payment successful — order confirmed!");
+            trackPurchase(orderId, payment.amount / 100, items);
             finishSuccess(orderId);
           } else {
             const d = await verify.json();

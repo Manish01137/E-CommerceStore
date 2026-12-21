@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import Image from "next/image";
 import Reveal, { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import EnquiryForm from "@/components/business/EnquiryForm";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Wholesale & Business",
   description:
     "Partner with Ethereal Artisan — bulk and private-label organic bath & body care for hotels, boutiques and gifting.",
-};
+  path: "/business",
+});
 
 const CREDENTIALS = [
   {

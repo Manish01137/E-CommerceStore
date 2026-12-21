@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import Link from "next/link";
 import Image from "next/image";
 import Reveal, { Stagger, StaggerItem } from "@/components/motion/Reveal";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About Us",
   description:
     "Ethereal Artisan is a homegrown skincare brand founded by a mother-daughter duo in 2020 — honest, handcrafted skincare that celebrates the power of nature.",
-};
+  path: "/about",
+});
 
 const BELIEFS = [
   {

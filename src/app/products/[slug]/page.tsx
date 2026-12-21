@@ -4,9 +4,20 @@ import { getProductBySlug, getRelated } from "@/lib/products";
 import ProductDetail from "@/components/product/ProductDetail";
 import ProductReviews from "@/components/product/ProductReviews";
 import ProductCard from "@/components/product/ProductCard";
+import JsonLd from "@/components/seo/JsonLd";
+import { getAccountRating } from "@/lib/reviews";
+import { categoryPath, pageMetadata, previewImage, snippet } from "@/lib/site";
+import { breadcrumbLd, productLd } from "@/lib/structured-data";
 import Reveal, { Stagger, StaggerItem } from "@/components/motion/Reveal";
 
-export const dynamic = "force-dynamic";
+// Served as a ready-made page. Admin edits and paid orders refresh it at once
+// through its cached reads (lib/cache.ts); 5 minutes is only the fallback.
+export const revalidate = 300;
+
+/** Nothing pre-built at deploy time; each page is made on its first visit. */
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -14,10 +25,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) return { title: "Product not found" };
-  return {
+  return pageMetadata({
     title: product.name,
-    description: product.description.slice(0, 155),
-  };
+    description: snippet(product.description),
+    path: `/products/${product.slug}`,
+    image: previewImage(product.images[0]),
+  });
 }
 
 export default async function ProductDetailPage({ params }: Props) {
@@ -26,10 +39,21 @@ export default async function ProductDetailPage({ params }: Props) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const related = await getRelated(product, 4);
+  const [related, rating] = await Promise.all([
+    getRelated(product, 4),
+    getAccountRating(product._id),
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 lg:px-8 lg:py-16">
+      <JsonLd data={productLd(product, rating)} />
+      <JsonLd
+        data={breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: product.category, path: categoryPath(product.category) },
+          { name: product.name, path: `/products/${product.slug}` },
+        ])}
+      />
       <ProductDetail product={product} />
 
       <ProductReviews productId={product._id} slug={product.slug} />

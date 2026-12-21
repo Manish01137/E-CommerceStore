@@ -9,8 +9,18 @@ import BlogCard from "@/components/blog/BlogCard";
 import ProductCard from "@/components/product/ProductCard";
 import { getMorePosts, getProductsByIds, getPublishedPostBySlug } from "@/lib/blog";
 import { formatDate } from "@/lib/format";
+import JsonLd from "@/components/seo/JsonLd";
+import { pageMetadata, previewImage, SITE_NAME, snippet } from "@/lib/site";
+import { blogPostingLd, breadcrumbLd } from "@/lib/structured-data";
 
-export const dynamic = "force-dynamic";
+// Served as a ready-made page. Admin edits and paid orders refresh it at once
+// through its cached reads (lib/cache.ts); 5 minutes is only the fallback.
+export const revalidate = 300;
+
+/** Nothing pre-built at deploy time; each page is made on its first visit. */
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -22,22 +32,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPost(slug);
   if (!post) return { title: "Post not found" };
 
+  // A custom SEO title that already names the brand is used as is, so the
+  // brand never appears twice.
   const title = post.metaTitle || post.title;
-  const description = (post.metaDescription || post.excerpt || post.content).slice(0, 160);
-  return {
+  return pageMetadata({
     title,
-    description,
-    alternates: { canonical: `/blog/${post.slug}` },
-    openGraph: {
-      type: "article",
-      title,
-      description,
+    absoluteTitle: title.includes(SITE_NAME),
+    description: snippet(post.metaDescription || post.excerpt || post.content.replace(/[#*>`]/g, ""), 160),
+    path: `/blog/${post.slug}`,
+    image: previewImage(post.coverImage, true),
+    imageAlt: post.title,
+    article: {
       publishedTime: post.publishedAt ?? undefined,
       modifiedTime: post.updatedAt,
       authors: [post.author],
-      ...(post.coverImage ? { images: [{ url: post.coverImage }] } : {}),
     },
-  };
+  });
 }
 
 export default async function BlogPostPage({ params }: Props) {
@@ -52,6 +62,14 @@ export default async function BlogPostPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 lg:px-8 lg:py-16">
+      <JsonLd data={blogPostingLd(post)} />
+      <JsonLd
+        data={breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: "Blog", path: "/blog" },
+          { name: post.title, path: `/blog/${post.slug}` },
+        ])}
+      />
       <article>
         <header className="mx-auto max-w-3xl">
           <Link

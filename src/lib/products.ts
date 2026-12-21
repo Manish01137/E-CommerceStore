@@ -185,6 +185,19 @@ async function getFacetsUncached(): Promise<Facets> {
 // Storefront reads are served from the server cache (see lib/cache.ts) and
 // refreshed whenever an admin edits products/categories or an order is paid.
 
+/** Slug + last change of every visible product, for the sitemap. */
+async function listProductUpdatesUncached(): Promise<{ slug: string; updatedAt?: string }[]> {
+  if (!DB_ENABLED) return filterCatalogue({}).map((p) => ({ slug: p.slug }));
+  const prisma = await db();
+  const rows = await prisma.product.findMany({
+    where: { active: true },
+    select: { slug: true, updatedAt: true },
+    orderBy: { slug: "asc" },
+  });
+  return rows.map((r) => ({ slug: r.slug, updatedAt: r.updatedAt.toISOString() }));
+}
+export const listProductUpdates = cached(listProductUpdatesUncached, "products:updates", [TAGS.products]);
+
 type ListOpts = Parameters<typeof listProductsUncached>[0];
 const listProductsCached = cached(listProductsUncached, "products:list", [TAGS.products]);
 

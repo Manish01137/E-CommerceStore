@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { useToast } from "@/components/ui/Toast";
 import Markdown from "@/components/blog/Markdown";
 import { slugify } from "@/lib/format";
+import { SITE_HOST, SITE_NAME } from "@/lib/site";
 import type { BlogPostDTO, ProductDTO } from "@/lib/types";
 
 interface Props {
@@ -478,8 +479,8 @@ export default function BlogFormModal({ post, categorySuggestions, onClose, onSa
                 {errors.metaDescription && <p className="form-error">{errors.metaDescription}</p>}
               </div>
               <div className="rounded-lg bg-white px-4 py-3">
-                <p className="text-xs text-[#4d5156]">etherealartisan.in › blog › {values.slug || "…"}</p>
-                <p className="mt-0.5 truncate text-lg text-[#1a0dab]">{seoTitle} · Ethereal Artisan</p>
+                <p className="text-xs text-[#4d5156]">{SITE_HOST} › blog › {values.slug || "…"}</p>
+                <p className="mt-0.5 truncate text-lg text-[#1a0dab]">{seoTitle.includes(SITE_NAME) ? seoTitle : `${seoTitle} · ${SITE_NAME}`}</p>
                 <p className="line-clamp-2 text-sm text-[#4d5156]">{seoDescription || "Your summary will appear here."}</p>
               </div>
             </div>

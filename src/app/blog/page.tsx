@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import Link from "next/link";
 import Reveal, { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import BlogCard from "@/components/blog/BlogCard";
 import { listBlogCategories, listPublishedPosts } from "@/lib/blog";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Blog",
   description:
     "Skincare notes, natural ingredients and small-batch stories from Ethereal Artisan.",
-  alternates: { canonical: "/blog" },
-};
+  path: "/blog",
+});
 
 export const dynamic = "force-dynamic";
 
