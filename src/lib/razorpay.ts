@@ -48,3 +48,14 @@ export function verifyPaymentSignature(params: {
 
   return crypto.timingSafeEqual(expectedBuf, sigBuf);
 }
+
+/**
+ * Verify a webhook delivery: Razorpay signs the exact raw request body with
+ * the webhook secret (set in its dashboard — not the API key secret).
+ */
+export function verifyWebhookSignature(rawBody: string, signature: string, secret: string): boolean {
+  if (!rawBody || !signature || !secret) return false;
+  const expected = Buffer.from(crypto.createHmac("sha256", secret).update(rawBody).digest("hex"));
+  const given = Buffer.from(signature);
+  return expected.length === given.length && crypto.timingSafeEqual(expected, given);
+}

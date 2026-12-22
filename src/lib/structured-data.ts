@@ -15,7 +15,6 @@ export function organizationLd() {
     logo: absoluteUrl("/brand/logo.png"),
     description: SITE_DESCRIPTION,
     foundingDate: "2020",
-    email: "hello@etherealartisan.in",
     telephone: "+91 98313 01409",
     address: {
       "@type": "PostalAddress",

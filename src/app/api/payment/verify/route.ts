@@ -55,11 +55,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Payment verification failed" }, { status: 400 });
   }
 
-  await prisma.order.update({
-    where: { id: order.id },
-    data: { razorpayPaymentId: parsed.data.razorpay_payment_id },
-  });
-  await fulfilPaidOrder(order.id);
+  await fulfilPaidOrder(order.id, parsed.data.razorpay_payment_id);
 
   return NextResponse.json({ ok: true, orderNumber: order.orderNumber });
 }

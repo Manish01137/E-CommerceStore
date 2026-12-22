@@ -51,10 +51,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Payment failed (simulated)" }, { status: 402 });
   }
 
-  await prisma.order.update({
-    where: { id: order.id },
-    data: { razorpayPaymentId: `mock_${Date.now()}` },
-  });
-  await fulfilPaidOrder(order.id);
+  await fulfilPaidOrder(order.id, `mock_${Date.now()}`);
   return NextResponse.json({ ok: true, orderNumber: order.orderNumber });
 }
