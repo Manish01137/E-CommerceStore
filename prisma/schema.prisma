@@ -53,6 +53,7 @@ model User {
   addresses Address[]
   orders    Order[]
   reviews   Review[]
+  wishlist  WishlistItem[]
 
   @@map("users")
 }
@@ -103,6 +104,7 @@ model Product {
 
   orderItems OrderItem[]
   reviews    Review[]
+  wishlistedBy WishlistItem[]
 
   @@index([category])
   @@index([active, featured])
@@ -116,6 +118,10 @@ model Order {
 
   subtotal    Int
   shippingFee Int @default(0) @map("shipping_fee")
+  /// Coupon applied at checkout ("" for none) and the rupees it took off.
+  /// total = subtotal - discount + shippingFee.
+  couponCode  String @default("") @map("coupon_code")
+  discount    Int    @default(0)
   total       Int
 
   // Shipping address is snapshotted onto the order: it must not change if the
@@ -289,4 +295,67 @@ model BlogPost {
   @@index([published, publishedAt])
   @@index([published, featured])
   @@map("blog_posts")
+}
+
+/// Discount codes, managed from the admin panel. Usage is counted from paid
+/// orders carrying the code, so an abandoned checkout never uses one up.
+model Coupon {
+  id          String  @id @default(uuid()) @db.Uuid
+  /// Stored upper-case; customers can type it in any case.
+  code        String  @unique
+  description String  @default("")
+  /// "percent" (value = % off) or "flat" (value = rupees off).
+  type        String  @default("percent")
+  value       Int
+  /// Smallest cart subtotal (INR) the code works on; 0 = any.
+  minOrder    Int     @default(0) @map("min_order")
+  /// Cap on a percentage discount, in rupees. Null = no cap.
+  maxDiscount Int?    @map("max_discount")
+  startsAt    DateTime? @map("starts_at")
+  expiresAt   DateTime? @map("expires_at")
+  /// Total paid orders that may use it. Null = unlimited.
+  usageLimit  Int?    @map("usage_limit")
+  oncePerCustomer Boolean @default(true) @map("once_per_customer")
+  active      Boolean @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("coupons")
+}
+
+/// Products a signed-in customer has saved for later.
+model WishlistItem {
+  id        String @id @default(uuid()) @db.Uuid
+  userId    String @map("user_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@map("wishlist_items")
+}
+
+/// Email addresses collected by the footer sign-up form.
+model NewsletterSubscriber {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique
+  source    String   @default("footer")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("newsletter_subscribers")
+}
+
+/// Recent failed sign-ins and form posts, for rate limiting. Rows older than
+/// a day are pruned as new ones are written.
+model RateLimitHit {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// e.g. "login:email:asha@example.com" or "login:ip:1.2.3.4"
+  key       String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([key, createdAt])
+  @@map("rate_limit_hits")
 }

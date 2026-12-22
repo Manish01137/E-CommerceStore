@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { ProductDTO } from "@/lib/types";
 import { formatINR } from "@/lib/format";
 import { useCart } from "@/components/cart/CartContext";
+import WishlistButton from "@/components/wishlist/WishlistButton";
 import { useToast } from "@/components/ui/Toast";
 
 export default function ProductDetail({ product }: { product: ProductDTO }) {
@@ -224,6 +225,8 @@ export default function ProductDetail({ product }: { product: ProductDTO }) {
           <button onClick={openDrawer} className="btn btn-outline">
             View Cart
           </button>
+
+          <WishlistButton productId={product._id} name={product.name} variant="inline" />
         </div>
 
         {lowStock && (

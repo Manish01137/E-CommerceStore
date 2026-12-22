@@ -6,6 +6,7 @@ import { toOrderDTO } from "@/lib/map";
 import { isRazorpayConfigured, createRazorpayOrder } from "@/lib/razorpay";
 import { getShippingSettings, computeShippingFee } from "@/lib/settings";
 import { DB_ENABLED, DEMO_MESSAGE } from "@/lib/demo";
+import { evaluateCoupon } from "@/lib/coupons";
 
 const orderSchema = z.object({
   items: z
@@ -27,6 +28,7 @@ const orderSchema = z.object({
     state: z.string().min(2, "Enter the state"),
     pincode: z.string().regex(/^\d{6}$/, "Enter a valid 6-digit PIN code"),
   }),
+  couponCode: z.string().max(40).optional().default(""),
 });
 
 function generateOrderNumber(): string {
@@ -53,7 +55,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { items, address } = parsed.data;
+  const { items, address, couponCode } = parsed.data;
 
   // Recompute everything server-side — never trust client prices.
   const products = await prisma.product.findMany({
@@ -87,9 +89,24 @@ export async function POST(req: NextRequest) {
   }
 
   const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
+
+  // Re-check the coupon against the real, server-priced cart. If it no longer
+  // applies, stop rather than silently charge more than the customer saw.
+  let discount = 0;
+  let appliedCode = "";
+  if (couponCode.trim()) {
+    const coupon = await evaluateCoupon(couponCode, subtotal, session.userId);
+    if (!coupon.ok) {
+      return NextResponse.json({ error: `Coupon: ${coupon.error}`, couponError: true }, { status: 409 });
+    }
+    discount = coupon.discount;
+    appliedCode = coupon.code;
+  }
+
+  // Free delivery is judged on what the customer pays for the goods.
   const shipping = await getShippingSettings();
-  const shippingFee = computeShippingFee(subtotal, shipping);
-  const total = subtotal + shippingFee;
+  const shippingFee = computeShippingFee(subtotal - discount, shipping);
+  const total = subtotal - discount + shippingFee;
 
   const order = await prisma.order.create({
     data: {
@@ -97,6 +114,8 @@ export async function POST(req: NextRequest) {
       userId: session.userId,
       subtotal,
       shippingFee,
+      couponCode: appliedCode,
+      discount,
       total,
       shipFullName: address.fullName,
       shipPhone: address.phone,

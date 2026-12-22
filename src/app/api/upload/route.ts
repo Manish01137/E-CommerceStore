@@ -10,8 +10,9 @@ const ALLOWED = new Map([
   ["image/jpeg", ".jpg"],
   ["image/png", ".png"],
   ["image/webp", ".webp"],
-  ["image/svg+xml", ".svg"],
 ]);
+// SVG is deliberately not accepted: an SVG file can carry JavaScript, which
+// would run on this site's own address if someone opened the image link.
 const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
 
 /**
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
   const ext = ALLOWED.get(file.type);
   if (!ext) {
     return NextResponse.json(
-      { error: "Only JPEG, PNG, WebP or SVG images are allowed" },
+      { error: "Only JPEG, PNG or WebP images are allowed" },
       { status: 415 }
     );
   }

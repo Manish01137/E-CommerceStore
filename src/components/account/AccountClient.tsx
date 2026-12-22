@@ -60,7 +60,8 @@ export default function AccountClient() {
           </h1>
           {me && <p className="mt-1 text-sm text-earth">{me.email}</p>}
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          <Link href="/account/wishlist" className="btn btn-outline">My Wishlist</Link>
           {me?.role === "admin" && (
             <Link href="/admin" className="btn btn-secondary">Admin Panel</Link>
           )}

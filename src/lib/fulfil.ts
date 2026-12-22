@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import type { OrderStatus } from "@/generated/prisma";
 import { createShipment } from "@/lib/shiprocket";
 import { invalidate, TAGS } from "@/lib/cache";
 import { sendOrderEmails } from "@/lib/order-emails";
@@ -82,5 +83,51 @@ export async function markPaymentFailed(orderId: string): Promise<void> {
   await prisma.order.updateMany({
     where: { id: orderId, paymentStatus: "pending" },
     data: { paymentStatus: "failed" },
+  });
+}
+
+/**
+ * Change an order's status from the admin panel, keeping stock in step:
+ *
+ *  - Cancelling a PAID order returns its items to stock (and takes them off
+ *    the bestseller count).
+ *  - Moving a paid order back out of "cancelled" takes the items again.
+ *
+ * Unpaid orders never took stock, so cancelling one moves nothing. The
+ * conditional update makes each move happen once, even if the admin clicks
+ * twice or two tabs are open. Refunds are not automatic — issue them in the
+ * Razorpay dashboard.
+ *
+ * Returns how many units went back to stock (negative if taken again), or
+ * null if the order doesn't exist.
+ */
+export async function setOrderStatus(orderId: string, status: OrderStatus): Promise<number | null> {
+  return prisma.$transaction(async (tx) => {
+    const current = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    if (!current) return null;
+
+    const cancelling = status === "cancelled" && current.status !== "cancelled";
+    const reviving = status !== "cancelled" && current.status === "cancelled";
+    const claim = await tx.order.updateMany({
+      where: { id: orderId, status: current.status },
+      data: { status },
+    });
+    // Someone else changed it in the meantime: leave stock alone.
+    if (claim.count === 0 || current.paymentStatus !== "paid" || (!cancelling && !reviving)) return 0;
+
+    const sign = cancelling ? 1 : -1;
+    let units = 0;
+    for (const item of current.items) {
+      await tx.$executeRaw`
+        UPDATE products
+           SET stock = stock + ${sign * item.quantity},
+               sold  = GREATEST(sold - ${sign * item.quantity}, 0)
+         WHERE id = ${item.productId}::uuid`;
+      units += item.quantity;
+    }
+    return sign * units;
+  }).then((moved) => {
+    if (moved) invalidate(TAGS.products);
+    return moved;
   });
 }

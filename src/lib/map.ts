@@ -69,6 +69,8 @@ export function toOrderDTO(o: OrderWithItems): OrderDTO {
     })),
     subtotal: o.subtotal,
     shippingFee: o.shippingFee,
+    couponCode: o.couponCode,
+    discount: o.discount,
     total: o.total,
     shippingAddress: {
       fullName: o.shipFullName,

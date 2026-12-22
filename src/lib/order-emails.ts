@@ -52,6 +52,7 @@ function itemsTable(o: PaidOrder): string {
     `<tr><td></td><td style="padding:6px 12px;${bold ? "font-weight:bold" : `color:${MUTED}`}">${label}</td><td style="padding:6px 0;text-align:right;${bold ? "font-weight:bold" : ""}">${value}</td></tr>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:15px">${rows}
 ${line("Subtotal", formatINR(o.subtotal))}
+${o.discount ? line(`Coupon ${esc(o.couponCode)}`, `−${formatINR(o.discount)}`) : ""}
 ${line("Delivery", o.shippingFee ? formatINR(o.shippingFee) : "Free")}
 ${line("Total paid", formatINR(o.total), true)}
 </table>`;
@@ -74,6 +75,7 @@ function textItems(o: PaidOrder): string {
   return [
     ...o.items.map((i) => `- ${itemLabel(i)} × ${i.quantity}: ${formatINR(i.price * i.quantity)}`),
     `Subtotal: ${formatINR(o.subtotal)}`,
+    ...(o.discount ? [`Coupon ${o.couponCode}: -${formatINR(o.discount)}`] : []),
     `Delivery: ${o.shippingFee ? formatINR(o.shippingFee) : "Free"}`,
     `Total paid: ${formatINR(o.total)}`,
   ].join("\n");

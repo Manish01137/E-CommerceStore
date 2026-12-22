@@ -7,6 +7,7 @@ import type { ProductDTO } from "@/lib/types";
 import { formatINR } from "@/lib/format";
 import { useCart } from "@/components/cart/CartContext";
 import { useToast } from "@/components/ui/Toast";
+import WishlistButton from "@/components/wishlist/WishlistButton";
 
 export default function ProductCard({ product }: { product: ProductDTO }) {
   const { addItem } = useCart();
@@ -51,6 +52,7 @@ export default function ProductCard({ product }: { product: ProductDTO }) {
               Save {formatINR(product.compareAtPrice - product.price)}
             </span>
           )}
+          <WishlistButton productId={product._id} name={product.name} />
           {outOfStock && (
             <span className="absolute left-3 top-3 rounded-full bg-earth px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-almond-light">
               Out of Stock

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { signSession, setSessionCookie } from "@/lib/auth";
 import { DB_ENABLED, DEMO_MESSAGE } from "@/lib/demo";
+import { clientIp, isLimited, recordHit } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -24,6 +25,16 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+
+  // New accounts per network per hour — stops scripted mass sign-ups.
+  const ipKey = `register:ip:${clientIp(req)}`;
+  if (await isLimited([ipKey], 10, 60)) {
+    return NextResponse.json(
+      { error: "Too many accounts created from this network. Please try again later." },
+      { status: 429 }
+    );
+  }
+  await recordHit([ipKey]);
 
   const { name, password } = parsed.data;
   const email = parsed.data.email.toLowerCase().trim();
@@ -53,12 +64,21 @@ export async function POST(req: NextRequest) {
     throw err;
   }
 
-  const token = await signSession({
-    userId: user.id,
-    name: user.name,
-    email: user.email,
-    role: "customer",
-  });
+  let token: string;
+  try {
+    token = await signSession({
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      role: "customer",
+    });
+  } catch (err) {
+    console.error("auth: could not create session", err);
+    return NextResponse.json(
+      { error: "Sign-in is temporarily unavailable. Please try again shortly." },
+      { status: 503 }
+    );
+  }
   await setSessionCookie(token);
 
   return NextResponse.json(

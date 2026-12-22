@@ -24,6 +24,21 @@ export default function OrdersManager() {
   }, [toast]);
 
   const updateStatus = async (id: string, status: string) => {
+    const order = orders?.find((o) => o._id === id);
+    if (order?.paymentStatus === "paid") {
+      const units = order.items.reduce((n, i) => n + i.quantity, 0);
+      if (status === "cancelled" && order.status !== "cancelled") {
+        const ok = window.confirm(
+          `Cancel ${order.orderNumber}?\n\n${units} item${units === 1 ? "" : "s"} will go back into stock.\n\nThe customer is NOT refunded automatically: refund ${formatINR(order.total)} from your Razorpay dashboard, and cancel the shipment in Shiprocket if one was created.`
+        );
+        if (!ok) return;
+      } else if (status !== "cancelled" && order.status === "cancelled") {
+        const ok = window.confirm(
+          `Restore ${order.orderNumber}?\n\n${units} item${units === 1 ? "" : "s"} will be taken out of stock again.`
+        );
+        if (!ok) return;
+      }
+    }
     const res = await fetch(`/api/admin/orders/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -32,7 +47,14 @@ export default function OrdersManager() {
     if (res.ok) {
       const d = await res.json();
       setOrders((prev) => prev!.map((o) => (o._id === id ? d.order : o)));
-      toast(`Order marked ${status}`);
+      const moved = Number(d.restocked) || 0;
+      toast(
+        moved > 0
+          ? `Order cancelled: ${moved} item${moved === 1 ? "" : "s"} back in stock`
+          : moved < 0
+            ? `Order restored: ${-moved} item${moved === -1 ? "" : "s"} taken from stock`
+            : `Order marked ${status}`
+      );
     } else {
       toast("Update failed", "error");
     }
@@ -142,6 +164,14 @@ export default function OrdersManager() {
                                     </li>
                                   ))}
                                 </ul>
+                                <dl className="mt-3 space-y-1 border-t border-sand pt-2 text-sm">
+                                  <div className="flex justify-between"><dt className="text-earth">Subtotal</dt><dd>{formatINR(o.subtotal)}</dd></div>
+                                  {o.discount > 0 && (
+                                    <div className="flex justify-between"><dt className="text-earth">Coupon {o.couponCode}</dt><dd>−{formatINR(o.discount)}</dd></div>
+                                  )}
+                                  <div className="flex justify-between"><dt className="text-earth">Delivery</dt><dd>{o.shippingFee ? formatINR(o.shippingFee) : "Free"}</dd></div>
+                                  <div className="flex justify-between font-semibold"><dt>Total</dt><dd>{formatINR(o.total)}</dd></div>
+                                </dl>
                               </div>
                               <div>
                                 <p className="eyebrow text-[11px] text-earth">Shipping</p>

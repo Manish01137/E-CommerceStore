@@ -1,8 +1,23 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
-const JWT_SECRET = process.env.JWT_SECRET || "dev-only-secret-change-me";
-const secretKey = new TextEncoder().encode(JWT_SECRET);
+/**
+ * The key every session cookie is signed with. In production it MUST come
+ * from JWT_SECRET: the development fallback below is public (it's in this
+ * file), so a site running on it would accept a forged admin cookie from
+ * anyone. Without the variable, production refuses to sign or accept any
+ * session (sign-in fails loudly) rather than run insecurely.
+ */
+const DEV_FALLBACK = "dev-only-secret-change-me";
+
+function secretKey(): Uint8Array {
+  const secret = (process.env.JWT_SECRET ?? "").trim();
+  if (secret) return new TextEncoder().encode(secret);
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET is not set: refusing to sign or verify sessions with the public fallback key");
+  }
+  return new TextEncoder().encode(DEV_FALLBACK);
+}
 
 export const SESSION_COOKIE = "tb_session";
 
@@ -19,12 +34,12 @@ export async function signSession(payload: SessionPayload): Promise<string> {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(secretKey);
+    .sign(secretKey());
 }
 
 export async function verifySession(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify<SessionPayload>(token, secretKey);
+    const { payload } = await jwtVerify<SessionPayload>(token, secretKey());
     return payload;
   } catch {
     return null;

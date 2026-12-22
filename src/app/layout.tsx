@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/components/cart/CartContext";
+import { WishlistProvider } from "@/components/wishlist/WishlistContext";
 import { ToastProvider } from "@/components/ui/Toast";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -46,6 +47,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ToastProvider>
           <CartProvider>
+          <WishlistProvider>
             {IS_DEMO && <DemoBanner />}
             <Navbar />
             <CartDrawer />
@@ -54,6 +56,7 @@ export default function RootLayout({
               <main className="flex-1">{children}</main>
               <Footer />
             </PageTransition>
+          </WishlistProvider>
           </CartProvider>
         </ToastProvider>
         <Analytics />

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import NewsletterForm from "@/components/newsletter/NewsletterForm";
 
 export default function Footer() {
   const pathname = usePathname();
@@ -10,6 +11,15 @@ export default function Footer() {
 
   return (
     <footer className="bg-earth text-almond-light">
+      <div className="border-b border-almond-light/15">
+        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-10 md:flex-row md:items-center md:justify-between lg:px-8">
+          <div>
+            <p className="font-serif text-2xl">Join our newsletter</p>
+            <p className="mt-1 text-sm text-almond-light/75">New launches, seasonal batches and offers, a few times a month.</p>
+          </div>
+          <NewsletterForm />
+        </div>
+      </div>
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div>
           <Image
@@ -39,6 +49,7 @@ export default function Footer() {
           <p className="eyebrow mb-4 text-almond-light/70">Account</p>
           <ul className="space-y-2.5 text-sm">
             <li><Link href="/account" className="transition-colors hover:text-sand-light">My Orders</Link></li>
+            <li><Link href="/account/wishlist" className="transition-colors hover:text-sand-light">My Wishlist</Link></li>
             <li><Link href="/login" className="transition-colors hover:text-sand-light">Sign In</Link></li>
             <li><Link href="/register" className="transition-colors hover:text-sand-light">Create Account</Link></li>
           </ul>

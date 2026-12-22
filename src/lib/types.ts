@@ -80,6 +80,9 @@ export interface OrderDTO {
   items: OrderItemDTO[];
   subtotal: number;
   shippingFee: number;
+  /** Coupon applied ("" for none) and the rupees it took off. */
+  couponCode: string;
+  discount: number;
   total: number;
   shippingAddress: {
     fullName: string;

@@ -59,9 +59,44 @@ export default function CheckoutClient() {
   const [shippingFeeRate, setShippingFeeRate] = useState(FALLBACK_SHIPPING_FEE);
   const [freeShippingAbove, setFreeShippingAbove] = useState<number | null>(FALLBACK_FREE_SHIPPING_ABOVE);
 
+  const [couponInput, setCouponInput] = useState("");
+  // `subtotal` is the cart total the code was checked against.
+  const [coupon, setCoupon] = useState<{ code: string; discount: number; subtotal: number } | null>(null);
+  const [couponError, setCouponError] = useState("");
+  const [couponBusy, setCouponBusy] = useState(false);
+
+  // A cart change after applying (e.g. from another tab) needs a re-check.
+  const couponStale = coupon !== null && coupon.subtotal !== subtotal;
+  const discount = coupon && !couponStale ? coupon.discount : 0;
+  // Same rule as the server: free delivery is judged after the discount.
   const shippingFee =
-    freeShippingAbove !== null && subtotal >= freeShippingAbove ? 0 : shippingFeeRate;
-  const total = subtotal + shippingFee;
+    freeShippingAbove !== null && subtotal - discount >= freeShippingAbove ? 0 : shippingFeeRate;
+  const total = subtotal - discount + shippingFee;
+
+  const checkCoupon = async (code: string) => {
+    setCouponBusy(true);
+    setCouponError("");
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        setCoupon({ code: d.code, discount: d.discount, subtotal });
+        setCouponInput("");
+        toast(`Coupon ${d.code} applied: you save ${formatINR(d.discount)}`);
+      } else {
+        setCoupon(null);
+        setCouponError(d.error ?? "This coupon code isn't valid");
+      }
+    } catch {
+      setCouponError("Couldn't check the coupon. Please try again.");
+    } finally {
+      setCouponBusy(false);
+    }
+  };
 
   useEffect(() => {
     fetch("/api/account/addresses")
@@ -210,10 +245,15 @@ export default function CheckoutClient() {
             quantity: i.quantity,
           })),
           address,
+          couponCode: coupon && !couponStale ? coupon.code : "",
         }),
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.couponError) {
+          setCoupon(null);
+          setCouponError(String(data.error).replace(/^Coupon: /, ""));
+        }
         toast(data.error ?? "Could not place the order", "error");
         setPlacing(false);
         return;
@@ -419,11 +459,65 @@ export default function CheckoutClient() {
               </li>
             ))}
           </ul>
-          <dl className="mt-6 space-y-2 border-t border-sand pt-4 text-sm">
+          <div className="mt-6 border-t border-sand pt-4">
+            {coupon ? (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-moss/50 bg-sage/20 px-3.5 py-2.5 text-sm">
+                <span>
+                  <span className="font-bold tracking-wide text-moss-deep">{coupon.code}</span>
+                  {couponStale ? (
+                    <button type="button" onClick={() => void checkCoupon(coupon.code)} disabled={couponBusy}
+                      className="ml-1 text-earth underline underline-offset-2">
+                      your cart changed, tap to re-apply
+                    </button>
+                  ) : (
+                    <span className="text-earth"> applied</span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => { setCoupon(null); setCouponError(""); }}
+                  disabled={placing}
+                  className="text-xs font-semibold text-earth underline-offset-2 hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (couponInput.trim()) void checkCoupon(couponInput.trim());
+                }}
+                className="flex gap-2"
+              >
+                <label htmlFor="coupon" className="sr-only">Coupon code</label>
+                <input
+                  id="coupon"
+                  value={couponInput}
+                  onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCouponError(""); }}
+                  placeholder="Coupon code"
+                  autoComplete="off"
+                  maxLength={40}
+                  className={`field min-w-0 flex-1 uppercase ${couponError ? "field-error" : ""}`}
+                />
+                <button type="submit" disabled={couponBusy || !couponInput.trim() || placing} className="btn btn-outline px-4">
+                  {couponBusy ? "…" : "Apply"}
+                </button>
+              </form>
+            )}
+            {couponError && <p className="form-error">{couponError}</p>}
+          </div>
+          <dl className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between">
               <dt className="text-earth">Subtotal</dt>
               <dd className="font-semibold">{formatINR(subtotal)}</dd>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-earth">Coupon ({coupon?.code})</dt>
+                <dd className="font-semibold text-moss-deep">−{formatINR(discount)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-earth">Shipping</dt>
               <dd className="font-semibold">
@@ -437,7 +531,7 @@ export default function CheckoutClient() {
           </dl>
           {shippingFee > 0 && freeShippingAbove !== null && (
             <p className="mt-3 rounded-lg bg-sage/25 px-3 py-2 text-xs text-moss-deep">
-              Add {formatINR(freeShippingAbove - subtotal)} more for free shipping.
+              Add {formatINR(freeShippingAbove - (subtotal - discount))} more for free shipping.
             </p>
           )}
         </motion.aside>

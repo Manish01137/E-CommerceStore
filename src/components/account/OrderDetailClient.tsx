@@ -198,6 +198,12 @@ export default function OrderDetailClient({ orderId }: { orderId: string }) {
               <dt className="text-earth">Subtotal</dt>
               <dd className="font-semibold">{formatINR(order.subtotal)}</dd>
             </div>
+            {order.discount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-earth">Coupon ({order.couponCode})</dt>
+                <dd className="font-semibold text-moss-deep">−{formatINR(order.discount)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-earth">Shipping</dt>
               <dd className="font-semibold">

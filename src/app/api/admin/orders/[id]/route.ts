@@ -6,6 +6,7 @@ import { isUuid } from "@/lib/format";
 import { toOrderDTO } from "@/lib/map";
 import { ORDER_STATUSES } from "@/lib/types";
 import { DB_ENABLED, DEMO_MESSAGE } from "@/lib/demo";
+import { setOrderStatus } from "@/lib/fulfil";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -28,16 +29,15 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
-  const existing = await prisma.order.findUnique({ where: { id } });
-  if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const restocked = await setOrderStatus(id, parsed.data.status);
+  if (restocked === null) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const order = await prisma.order.update({
+  const order = await prisma.order.findUniqueOrThrow({
     where: { id },
-    data: { status: parsed.data.status },
     include: {
       items: true,
       user: { select: { id: true, name: true, email: true } },
     },
   });
-  return NextResponse.json({ order: toOrderDTO(order) });
+  return NextResponse.json({ order: toOrderDTO(order), restocked });
 }

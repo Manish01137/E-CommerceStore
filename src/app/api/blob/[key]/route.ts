@@ -30,6 +30,10 @@ export async function GET(_req: NextRequest, { params }: Params) {
     headers: {
       "Content-Type": contentType,
       "Cache-Control": "public, max-age=31536000, immutable",
+      // Uploaded files are images only: never let one run script or be
+      // reinterpreted as a page, even if an old upload is an SVG.
+      "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
