@@ -36,7 +36,13 @@ export function addressList(raw: string | undefined): string[] {
 }
 
 export async function sendEmail(msg: EmailMessage): Promise<boolean> {
-  if (!isEmailConfigured() || msg.to.length === 0) return false;
+  return (await sendEmailDetailed(msg)).ok;
+}
+
+/** Like sendEmail, but says why a message wasn't sent (for the admin test). */
+export async function sendEmailDetailed(msg: EmailMessage): Promise<{ ok: boolean; error?: string }> {
+  if (!isEmailConfigured()) return { ok: false, error: "Email isn't set up (RESEND_API_KEY / EMAIL_FROM missing)" };
+  if (msg.to.length === 0) return { ok: false, error: "No recipient address" };
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -55,12 +61,19 @@ export async function sendEmail(msg: EmailMessage): Promise<boolean> {
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
-      console.error(`email: "${msg.subject}" not sent: ${res.status} ${await res.text()}`);
-      return false;
+      const body = await res.text();
+      console.error(`email: "${msg.subject}" not sent: ${res.status} ${body}`);
+      let reason = body;
+      try {
+        reason = (JSON.parse(body) as { message?: string }).message ?? body;
+      } catch {
+        /* not JSON */
+      }
+      return { ok: false, error: `Resend refused it (${res.status}): ${reason.slice(0, 200)}` };
     }
-    return true;
+    return { ok: true };
   } catch (err) {
     console.error(`email: "${msg.subject}" not sent`, err);
-    return false;
+    return { ok: false, error: "Couldn't reach Resend" };
   }
 }

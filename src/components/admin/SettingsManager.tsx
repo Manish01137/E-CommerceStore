@@ -72,6 +72,7 @@ export default function SettingsManager() {
 
   return (
     <div>
+      <EmailCard />
       <h1 className="font-serif text-3xl">Delivery Settings</h1>
       <p className="mt-1 text-sm text-earth">
         Set the flat delivery fee and the order value above which shipping is free.
@@ -145,6 +146,47 @@ export default function SettingsManager() {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Order email status and a "send test" button. */
+function EmailCard() {
+  const { toast } = useToast();
+  const [info, setInfo] = useState<{ configured: boolean; from: string; alertTo: string[] } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/admin/email-test")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setInfo)
+      .catch(() => {});
+  }, []);
+
+  const send = async () => {
+    setBusy(true);
+    const res = await fetch("/api/admin/email-test", { method: "POST" }).catch(() => null);
+    const d = await res?.json().catch(() => null);
+    setBusy(false);
+    if (res?.ok) toast(`Test email sent to ${d.to.join(", ")}. Check the inbox (and spam).`);
+    else toast(d?.error ?? "Test email failed", "error");
+  };
+
+  if (!info) return null;
+  return (
+    <div className="card mb-10 max-w-xl p-6">
+      <h2 className="font-serif text-xl">Order emails</h2>
+      {info.configured && info.alertTo.length > 0 ? (
+        <p className="mt-2 text-sm text-earth">
+          Customers get an order confirmation from <strong>{info.from}</strong>. New order alerts go to{" "}
+          <strong>{info.alertTo.join(", ")}</strong>.
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-earth">Order emails are switched off (not set up in Netlify).</p>
+      )}
+      <button onClick={send} disabled={busy || !info.configured} className="btn btn-outline mt-4 disabled:opacity-60">
+        {busy ? "Sending…" : "Send test email"}
+      </button>
     </div>
   );
 }
